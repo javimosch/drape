@@ -43,7 +43,7 @@ cloth banner
 <div class="card"><h3>Any engine</h3><p>Positions as 16-bit values in two 8-bit PNGs, plus normals and a static glb. A Godot 4 shader, script and scene come with <code>--godot</code>.</p></div>
 <div class="card"><h3>Same file, same frames</h3><p>A file and a seed give the same textures every time. A 1000-vertex cloth of 120 frames bakes in about 3 seconds on one core.</p></div>
 <div class="card"><h3>Checks itself</h3><p>The report gives the largest stretch and speed, and the tests read the baked textures back to check pins, colliders and wind.</p></div></div>
-<p>Limits: there is no self-collision (a cloth that folds onto itself passes through itself), no cutting or tearing, and no layers of clothing. Stretch grows with wind and collisions (5 to 7% in the examples, up to 20% in a hard one); raising <code>substeps</code> lowers it.</p>
+<p>Limits: self-collision is particle against particle, so a very tight fold can still slip between two particles; there is no cutting or tearing, and no layers of clothing. Stretch grows with wind and collisions (5 to 7% in the examples, up to 20% in a hard one); raising <code>substeps</code> lowers it.</p>
 <p>The idea was inspired by <a href="https://github.com/ycwdjb599-hub/ThreadFit">ThreadFit</a> (MIT). No code and none of its sample assets are used.</p>
 <p>It sends anonymous usage counts; <code>DRAPE_TELEMETRY=0</code> or <code>DO_NOT_TRACK=1</code> turns them off (<a href="https://github.com/javimosch/drape#telemetry">what is sent</a>).</p>
 <footer>More from <a href="https://machin-technologies.intrane.fr">Machin Technologies</a> · part of <a href="https://intrane.fr">intrane</a></footer>

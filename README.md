@@ -22,7 +22,7 @@ A cloth file:
       turbulence 0.3
       seconds 4
 
-`drape guide` lists every key: pins (edges, corners, points), a flat sheet over a height, sway and bob of the frame the cloth hangs from, sphere, capsule and plane colliders,
+`drape guide` lists every key: pins (edges, corners, points), a flat sheet over a height, sway and bob of the frame the cloth hangs from, sphere, capsule and plane colliders, self-collision on or off,
 substeps and iterations, a seed.
 
 ## What it makes
@@ -48,11 +48,11 @@ Loaded in Godot 4.7 and rendered; the cloth moves and is lit correctly.
 
 Position-based dynamics: stretch, shear and bend constraints with the stiffness, damping and weight of the chosen material (values are game approximations I chose, not measurements);
 strain limiting at 4% per edge; wind that blows on every triangle through its velocity relative to the air, so a cloth that is already moving feels less of it and a lighter material flutters more;
-pins that can sway; spheres, capsules and planes as colliders. Same file and seed, same frames.
+pins that can sway; spheres, capsules and planes as colliders; a spatial hash over the particles pushes apart parts of the cloth that touch. Same file and seed, same frames.
 
 ## Limits
 
-- **No self-collision**: a cloth that folds onto itself passes through itself.
+- **Self-collision is particle against particle** (`selfcollision on|off`, on by default): particles that are not within 2 grid cells of each other are kept about half a grid spacing apart (at least twice the fabric thickness), so a folded cloth stacks instead of passing through itself. It is not triangle against triangle: a fold cannot be thinner than that distance, and on a very sparse grid a fold can still slip between two particles. It costs 10 to 30% more bake time.
 - **No cutting or tearing**, no layers of clothing, no friction on colliders.
 - Stretch depends on the wind and the substeps; the report says how much (`max_stretch_pct`). Raise `substeps` to bring it down (a 1.6 m silk banner in a 5 m/s gusty wind: 11.7% at 4 substeps, 4.4% at 8, the default).
 - One cloth is at most 9216 particles and 4096 frames.
