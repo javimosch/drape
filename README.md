@@ -38,6 +38,27 @@ For each cloth, in `--out DIR`:
 
 A 1000-vertex cloth of 120 frames bakes in about 3 seconds on one core.
 
+## For engines with no vertex-texture path: `--morph`
+
+`drape bake FILE --morph` also writes `NAME.morph.glb`: the cloth at frame 0, one glTF morph target per frame (position and normal deltas from frame 0) and an animation of the mesh's weights that steps through them at the baked fps (STEP interpolation: at frame f, weight f is 1 and the rest 0).
+Any engine that imports glTF blend shapes plays it. The file is about 24 bytes x vertices x frames + 4 x frames squared (the default 32x24 cloth, 4 s at 30 fps: 2.3 MB), so it is limited to **240 frames and 400000 vertices x frames** (about 10 MB); a bigger cloth is an error (92).
+Imported in Godot 4.7: 45 blend shapes, one `weights` track per blend shape, and frame N of the animation puts a vertex within 1e-4 m of the baked texture position. With a cut or a tear the mesh is unwelded and a dead triangle shrinks to its centroid in the frames where it is dead, so no shader is needed.
+Godot stores the blend shapes as absolute positions (`BLEND_SHAPE_MODE_NORMALIZED`).
+
+## Cutting and tearing
+
+    cloth banner
+      pin top
+      cut 0 0.5 1 0.5 at 0.8     # a slash from the left edge to the right edge, halfway down, at 0.8 s (cloth coordinates 0..1, y down from the top)
+      tear 1.3                   # a structural edge stretched past 1.3 times its rest length breaks
+
+A slash removes every structural, shear and bend constraint it crosses, so the two pieces move on their own (the lower half of a pinned banner falls). A torn edge also removes the shear constraints beside it and the bends over it.
+The topology stays fixed, so the cut-away triangles are switched off per frame: **a triangle is dead when one of its three edges (two structural and the anti-diagonal shear) is removed.** With a cut or a tear:
+- the glb is unwelded (three vertices per triangle; triangles already dead at frame 0 are left out), `COLOR_0` red/green = the particle, blue/alpha = the triangle's owner particle;
+- the alpha of `nrm.png` (255 otherwise) holds the dead bits at the owner particle (the cell's top-left corner): `255 - 1 * (first triangle dead) - 2 * (second triangle dead)`;
+- the Godot shader (`--godot`) reads them and `discard`s dead triangles, so nothing is stretched across the cut. An engine that does not read the alpha shows the stretched triangles: implement the same discard;
+- the report adds `connections_start`, `connections_end` (structural constraints), `cut_constraints`, `torn` and `triangles_dead`. Frames before a cut are identical to the same cloth without it. Without `cut` and `tear` every output byte is unchanged.
+
 ## In Godot 4
 
 `--godot` also writes `NAME.gdshader`, `NAME.gd` and `NAME.tscn`. Copy them with the PNGs and the `.glb` into your project (`--godot-path res://fx` says where), import the three PNGs with
@@ -53,7 +74,8 @@ pins that can sway; spheres, capsules and planes as colliders; a spatial hash ov
 ## Limits
 
 - **Self-collision is particle against particle** (`selfcollision on|off`, on by default): particles that are not within 2 grid cells of each other are kept about half a grid spacing apart (at least twice the fabric thickness), so a folded cloth stacks instead of passing through itself. It is not triangle against triangle: a fold cannot be thinner than that distance, and on a very sparse grid a fold can still slip between two particles. It costs 10 to 30% more bake time.
-- **No cutting or tearing**, no layers of clothing, no friction on colliders.
+- **Cutting and tearing** (`cut X0 Y0 X1 Y1 at T`, `tear FACTOR`) work at the grid's resolution: the hole's edge follows the cells, so a diagonal slash leaves a stair-stepped edge, and a cut starts at the first frame at or after T. A torn cloth usually lets go at the pins first, where the stress is. The strain limit holds an edge to about 4% after each step, so `tear` needs a load that stretches the cloth (strong wind, a heavy cloth on few pins). Dead triangles are discarded by the Godot shader; in another engine you must do the same (see below).
+- No layers of clothing, no friction on colliders.
 - Stretch depends on the wind and the substeps; the report says how much (`max_stretch_pct`). Raise `substeps` to bring it down (a 1.6 m silk banner in a 5 m/s gusty wind: 11.7% at 4 substeps, 4.4% at 8, the default).
 - One cloth is at most 9216 particles and 4096 frames.
 - Linux x86-64.
