@@ -59,6 +59,25 @@ The topology stays fixed, so the cut-away triangles are switched off per frame: 
 - the Godot shader (`--godot`) reads them and `discard`s dead triangles, so nothing is stretched across the cut. An engine that does not read the alpha shows the stretched triangles: implement the same discard;
 - the report adds `connections_start`, `connections_end` (structural constraints), `cut_constraints`, `torn` and `triangles_dead`. Frames before a cut are identical to the same cloth without it. Without `cut` and `tear` every output byte is unchanged.
 
+## Layers: a cloth over another
+
+    cloth under
+      size 1.2 1.2
+      flat 0.6
+      pin corners
+      material denim
+    cloth over
+      size 0.8 0.8
+      flat 1.0
+      pin none
+      over under             # held up by `under`
+
+`over OTHER` makes a cloth lie on another cloth of the same file (a sheet over a sheet, a cape over a shirt). The cloths are baked one after the other, not together: OTHER first, its frames (the settle too) kept in memory, then the upper cloth, which at each of its own substeps sees OTHER's surface (linear between two frames) and is kept off it.
+**OTHER is not affected by the cloth over it** (a cape does not push the shirt), which is enough when the lower cloth is held by pins or colliders. Each particle of the upper cloth is kept a gap (both fabric thicknesses plus `margin`) from OTHER's triangles, on the side it was on in the substep before (so start it on the side where it should stay), with `friction MU` against OTHER's own motion.
+Both cloths need the same `fps` and `settle` (92 otherwise), OTHER cannot be cut or torn, a cycle or an unknown name is 92. `--only upper` still bakes OTHER and writes its files, and the report of the upper cloth gains `"over"`.
+Checked: `examples/layers.cloth`, a cotton sheet dropped 0.4 m on a pinned denim one: over 75 frames the smallest signed distance of the upper particles along the lower triangles' normals is 0.022 m (the gap), against particles several metres through it without `over`.
+It is particle against triangle, not triangle against triangle, so an edge of the upper cloth can still cut through a very coarse lower grid. It costs about as much as one more self-collision pass.
+
 ## In Godot 4
 
 `--godot` also writes `NAME.gdshader`, `NAME.gd` and `NAME.tscn`. Copy them with the PNGs and the `.glb` into your project (`--godot-path res://fx` says where), import the three PNGs with
@@ -75,7 +94,7 @@ pins that can sway; spheres, capsules and planes as colliders; a spatial hash ov
 
 - **Self-collision is particle against particle** (`selfcollision on|off`, on by default): particles that are not within 2 grid cells of each other are kept about half a grid spacing apart (at least twice the fabric thickness), so a folded cloth stacks instead of passing through itself. It is not triangle against triangle: a fold cannot be thinner than that distance, and on a very sparse grid a fold can still slip between two particles. It costs 10 to 30% more bake time.
 - **Cutting and tearing** (`cut X0 Y0 X1 Y1 at T`, `tear FACTOR`) work at the grid's resolution: the hole's edge follows the cells, so a diagonal slash leaves a stair-stepped edge, and a cut starts at the first frame at or after T. A torn cloth usually lets go at the pins first, where the stress is. The strain limit holds an edge to about 4% after each step, so `tear` needs a load that stretches the cloth (strong wind, a heavy cloth on few pins). Dead triangles are discarded by the Godot shader; in another engine you must do the same (see below).
-- No layers of clothing, no friction on colliders.
+- **Layers** (`over OTHER`): the lower cloth does not react to the upper one (see below), only the particles of the upper one are tested against the lower one's triangles, and a particle that goes round the lower cloth's edge to its far side stays there.
 - Stretch depends on the wind and the substeps; the report says how much (`max_stretch_pct`). Raise `substeps` to bring it down (a 1.6 m silk banner in a 5 m/s gusty wind: 11.7% at 4 substeps, 4.4% at 8, the default).
 - One cloth is at most 9216 particles and 4096 frames.
 - Linux x86-64.
