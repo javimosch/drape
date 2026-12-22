@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>drape: cloth baked from a text file, for coding agents and any engine</title>
+<meta name="description" content="Write a few lines about a banner, curtain, cape or sheet. drape simulates it and writes vertex-animation textures, a mesh and a ready Godot 4 scene. One Linux binary, no GPU, no engine.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website"><meta property="og:title" content="drape: cloth baked from a text file"><meta property="og:description" content="A banner, curtain, cape or sheet from a few lines of text: wind, pins and colliders simulated, written as textures any engine can play, with a Godot 4 scene. Early version, Linux x86-64."><meta property="og:url" content="https://javimosch.github.io/drape/"><meta property="og:image" content="https://javimosch.github.io/drape/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f1ea;color:#142033;font:16.5px/1.6 system-ui,sans-serif}
+.w{max-width:920px;margin:0 auto;padding:0 20px}header{display:flex;gap:28px;align-items:center;padding-top:56px;flex-wrap:wrap}
+h1{font-size:56px;line-height:1;margin:0 0 8px;letter-spacing:-.03em}h2{margin:56px 0 16px;font-size:28px}
+a{color:#a8321f}.btn{display:inline-block;background:#a8321f;color:#fff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:9px;margin-right:10px}
+pre{background:#142033;color:#eadfc8;padding:20px;border-radius:14px;overflow-x:auto;font-size:13.5px}code{font-family:ui-monospace,Menlo,monospace}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}.card{background:#fff;border:1px solid #e0dccf;border-radius:14px;padding:18px}.card h3{margin:0 0 4px}.card p{margin:0}
+.note{border-left:5px solid #d1493a;background:#fff;padding:14px 18px;border-radius:8px}footer{margin:64px 0 32px;font-size:14px;color:#46536a}
+img.sheet{width:100%;border-radius:14px;display:block;background:#142033}
+@media (prefers-color-scheme:dark){body{background:#0e1624;color:#eadfc8}a{color:#f08a78}.card,.note{background:#16213a;border-color:#27365a}.btn{background:#d1493a}footer{color:#9aa8c4}pre{background:#0a111d}}
+</style></head><body><div class="w">
+<header><img src="icon.svg" width="140" height="140" alt="drape"><div><h1>drape</h1><p>Cloth from a short text file, written for coding agents: a banner, a curtain, a cape or a sheet, simulated and baked into textures and a mesh that any engine can play, with a ready Godot 4 scene. One Linux binary, no GPU, no engine, no art files.</p>
+<a class="btn" href="https://github.com/javimosch/drape/releases/latest">Download</a><a href="https://github.com/javimosch/drape">GitHub</a></div></header>
+<p class="note">Early version (0.1). Linux x86-64 only. Free for noncommercial use. <strong>Commercial use, including shipping its baked cloth in a commercial project, needs a licence</strong> (<a href="mailto:javi@intrane.fr">javi@intrane.fr</a>; draft terms in the repo).</p>
+<h2>What it makes</h2>
+<img class="sheet" src="gallery.jpg" alt="Four cloths rendered in Godot 4: a striped silk banner blown on a pole, a gauze curtain, a wool cape on a figure, and a cotton sheet over a ball" width="1000" height="667">
+<p>One frame of each of four example files, rendered in Godot 4 by the demo scene in the release: a striped silk banner in a gusty wind, a gauze curtain stirred by a breeze, a wool cape pinned round the neck of a figure, and a cotton sheet dropped over a ball. The poles, the figure and the ball are plain shapes; each cloth is a vertex-animation texture and a mesh, not a video.</p>
+<h2>Use</h2><pre><code>curl -fsSLO https://github.com/javimosch/drape/releases/latest/download/drape-linux-x86_64
+chmod +x drape-linux-x86_64 &amp;&amp; ./drape-linux-x86_64 install
+
+drape bake banner.cloth --out out --godot     # mesh, textures, preview, Godot scene
+drape guide                                  # every key, as JSON
+
+# banner.cloth
+cloth banner
+  size 1.6 1.0
+  material silk
+  pin top
+  wind 5 70
+  gust 0.4
+  seconds 4</code></pre>
+<h2>What it does</h2><div class="g">
+<div class="card"><h3>Eight materials</h3><p>Gauze, silk, cotton, linen, denim, winter wool, sheet and quilt: stiffness, damping and weight, as game approximations.</p></div>
+<div class="card"><h3>Real wind</h3><p>Wind blows on every triangle through its speed relative to the air, so a lighter cloth flutters more and a moving one feels less.</p></div>
+<div class="card"><h3>Pins and colliders</h3><p>Pin edges, corners or points, sway the frame it hangs from, and add spheres, capsules and a floor. A cape can be wrapped round a body.</p></div>
+<div class="card"><h3>Any engine</h3><p>Positions as 16-bit values in two 8-bit PNGs, plus normals and a static glb. A Godot 4 shader, script and scene come with <code>--godot</code>.</p></div>
+<div class="card"><h3>Same file, same frames</h3><p>A file and a seed give the same textures every time. A 1000-vertex cloth of 120 frames bakes in about 3 seconds on one core.</p></div>
+<div class="card"><h3>Checks itself</h3><p>The report gives the largest stretch and speed, and the tests read the baked textures back to check pins, colliders and wind.</p></div></div>
+<p>Limits: there is no self-collision (a cloth that folds onto itself passes through itself), no cutting or tearing, and no layers of clothing. Stretch grows with wind and collisions (5 to 7% in the examples, up to 20% in a hard one); raising <code>substeps</code> lowers it.</p>
+<p>The idea was inspired by <a href="https://github.com/ycwdjb599-hub/ThreadFit">ThreadFit</a> (MIT). No code and none of its sample assets are used.</p>
+<p>It sends anonymous usage counts; <code>DRAPE_TELEMETRY=0</code> or <code>DO_NOT_TRACK=1</code> turns them off (<a href="https://github.com/javimosch/drape#telemetry">what is sent</a>).</p>
+<footer>More from <a href="https://machin-technologies.intrane.fr">Machin Technologies</a> · part of <a href="https://intrane.fr">intrane</a></footer>
+</div></body></html>
