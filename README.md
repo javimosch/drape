@@ -3,7 +3,7 @@
 Cloth for agents: a banner, a curtain, a cape or a sheet from a short text file, baked into a vertex-animation texture and a static mesh that any engine can play, plus a ready Godot 4 scene.
 One native binary, no GPU, no engine, no art files.
 
-Free for noncommercial use. **Commercial use needs a licence: javi@intrane.fr** (draft terms in [COMMERCIAL.md](COMMERCIAL.md); the licence choice is not final).
+Free for noncommercial use. **Commercial use needs a licence: javi@intrane.fr** ([terms](COMMERCIAL.md)).
 
     drape guide                          # the file format, as JSON
     drape bake examples/banner.cloth --out out --godot
